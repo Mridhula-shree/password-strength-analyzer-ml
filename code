@@ -1,0 +1,72 @@
+# Password Strength Analyzer using Machine Learning
+
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import classification_report
+
+# ------------------------
+# Sample Dataset
+# ------------------------
+data = {
+    'password': [
+        'password', '123456', 'hello2020', 'P@ssw0rd123!', 'abc', 
+        'Strong!Pass123', 'qwerty', 'Admin@2025', 'letmein', 'MyNewP@ss123'
+    ],
+    'strength': [
+        'Weak', 'Weak', 'Medium', 'Strong', 'Weak', 
+        'Strong', 'Weak', 'Strong', 'Weak', 'Strong'
+    ]
+}
+
+df = pd.DataFrame(data)
+
+# ------------------------
+# Feature Extraction
+# ------------------------
+def extract_features(password):
+    features = {}
+    features['length'] = len(password)
+    features['has_upper'] = int(any(c.isupper() for c in password))
+    features['has_lower'] = int(any(c.islower() for c in password))
+    features['has_digit'] = int(any(c.isdigit() for c in password))
+    features['has_special'] = int(any(not c.isalnum() for c in password))
+    features['num_unique_chars'] = len(set(password))
+    return pd.Series(features)
+
+# Apply feature extraction to dataset
+X = df['password'].apply(extract_features)
+y = df['strength']
+
+# ------------------------
+# Train-Test Split
+# ------------------------
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+# ------------------------
+# Train Model
+# ------------------------
+model = RandomForestClassifier(n_estimators=100, random_state=42)
+model.fit(X_train, y_train)
+
+# ------------------------
+# Evaluate Model
+# ------------------------
+y_pred = model.predict(X_test)
+print("Classification Report:\n")
+print(classification_report(y_test, y_pred))
+
+# ------------------------
+# Predict Function
+# ------------------------
+def predict_strength(password):
+    features = extract_features(password).values.reshape(1, -1)
+    prediction = model.predict(features)[0]
+    return prediction
+
+# ------------------------
+# Example Predictions
+# ------------------------
+test_passwords = ['MyNewP@ss123', 'abc123', 'Qwerty@2025', 'pass']
+for pwd in test_passwords:
+    print(f"Password: {pwd} → Strength: {predict_strength(pwd)}")
